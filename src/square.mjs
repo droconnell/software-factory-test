@@ -1,1 +1,1 @@
-export function square() { return null }
+export function square(x) { return x * x }
