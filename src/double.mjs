@@ -1,1 +1,1 @@
-export function double() { return null }
+export function double(x) { return x * 2 }
