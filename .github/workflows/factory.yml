@@ -1,0 +1,44 @@
+name: Factory verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    name: factory-acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            export REQUIRED_IMPLEMENTATIONS="$(git diff --name-only --diff-filter=M "$BASE_SHA" HEAD -- src)"
+          fi
+          node --test test/acceptance.test.mjs
+  smoke:
+    name: factory-staging-smoke
+    if: github.event_name == 'push'
+    needs: acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            export REQUIRED_IMPLEMENTATIONS="$(git diff --name-only --diff-filter=M "$BASE_SHA" HEAD -- src)"
+          fi
+          node --test test/acceptance.test.mjs
